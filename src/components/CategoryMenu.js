@@ -1,140 +1,88 @@
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   FlatList,
-  LayoutAnimation,
-  Platform,
-  UIManager,
+  Image,
 } from 'react-native'
+import { useNavigation } from '@react-navigation/native' // 👈 import hook
 
-// Enable LayoutAnimation on Android
-if (
-  Platform.OS === 'android' &&
-  UIManager &&
-  UIManager.setLayoutAnimationEnabledExperimental
-) {
-  UIManager.setLayoutAnimationEnabledExperimental(true)
+// ✅ Placeholder icons mapped to Meesho category names
+const categoryIcons = {
+  'All Categories': 'https://placehold.in/64x64/000000/FFF?text=🌐',
+  "Women's Ethnic Wear": require('../../assets/category-icons/women_ethnic_wear.png'),
+  "Men's Apparel": require('../../assets/category-icons/men_apparel.png'),
+  "Kids Apparel": require('../../assets/category-icons/kid_apparel.png'),
+  "Jewelry & Accessories": require('../../assets/category-icons/jewelry_&_accessories.png'),
+  'Beauty & Personal Care': require('../../assets/category-icons/beauty_&_personalCare.png'),
+  'Electronics & Accessories': require('../../assets/category-icons/electronics.png'),
+  'Home & Kitchen': require("../../assets/category-icons/home_&_kitchen.png"),
+  'Home Decor': require('../../assets/category-icons/home_decor.png'),
+  'Footwear': require('../../assets/category-icons/footwear.png'),
+  Default: 'https://placehold.in/64x64/D3D3D3/000?text=?',
 }
 
-// ✅ CategoryItem (expand/collapse)
-const CategoryItem = ({ categoryID, cat }) => {
-  const [open, setOpen] = useState(false)
+// ✅ Single category item (icon + name)
+const CategoryItem = ({ cat }) => {
+  const navigation = useNavigation()
+  const icon = categoryIcons[cat.categoryName] || categoryIcons.Default
 
-  useEffect(() => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut)
-  }, [open])
-
-  const toggle = () => setOpen((s) => !s)
+  const handlePress = () => {
+    if (cat.categoryName === 'All Categories') {
+      navigation.navigate('Categories') // 👈 navigate to Categories screen
+    } else {
+      console.log(cat.categoryName)
+      // or later: navigation.navigate('SubCategory', { category: cat.categoryName })
+    }
+  }
 
   return (
-    <View style={styles.categoryBlock}>
-      <TouchableOpacity style={styles.categoryButton} onPress={toggle}>
-        <Text style={styles.categoryText}>{cat.categoryName}</Text>
-        <Text style={styles.arrow}>{open ? '▲' : '▼'}</Text>
-      </TouchableOpacity>
-
-      {open && (
-        <View style={styles.dropdown}>
-          {Object.entries(cat.levels).map(([level1ID, level1]) => (
-            <View key={level1ID} style={styles.level1Block}>
-              <Text style={styles.level1Text}>{level1.categoryLevel1}</Text>
-
-              {Object.entries(level1.level2s).map(([level2ID, level2]) => (
-                <View key={level2ID} style={styles.level2Block}>
-                  <Text style={styles.level2Text}>{level2.categoryLevel2}</Text>
-
-                  {Array.isArray(level2.level3s) &&
-                    level2.level3s.map((level3) => (
-                      <TouchableOpacity
-                        key={String(level3.level3ID)}
-                        style={styles.level3Button}
-                        onPress={() =>
-                          console.log(
-                            'Selected level 3:',
-                            level3.level3ID,
-                            level3.categoryLevel3
-                          )
-                        }
-                      >
-                        <Text style={styles.level3Text}>
-                          {level3.categoryLevel3}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                </View>
-              ))}
-            </View>
-          ))}
-        </View>
+    <TouchableOpacity style={styles.categoryItem} onPress={handlePress}>
+      {typeof icon === 'string' ? (
+        <Image source={{ uri: icon }} style={styles.icon} />
+      ) : (
+        <Image source={icon} style={styles.icon} />
       )}
-    </View>
+      <Text style={styles.categoryText} numberOfLines={2}>
+        {cat.categoryName}
+      </Text>
+    </TouchableOpacity>
   )
 }
 
-// ✅ Self-contained category menu
+// ✅ Horizontal category menu
 const CategoryMenu = () => {
   const sampleMenuData = {
-    1: {
-      categoryName: 'Electronics',
-      levels: {
-        11: {
-          categoryLevel1: 'Mobiles & Accessories',
-          level2s: {
-            111: {
-              categoryLevel2: 'Smartphones',
-              level3s: [
-                { level3ID: 1111, categoryLevel3: 'Android Phones' },
-                { level3ID: 1112, categoryLevel3: 'iPhones' },
-              ],
-            },
-            112: {
-              categoryLevel2: 'Accessories',
-              level3s: [
-                { level3ID: 1121, categoryLevel3: 'Chargers' },
-                { level3ID: 1122, categoryLevel3: 'Covers & Cases' },
-              ],
-            },
-          },
-        },
-      },
-    },
-    2: {
-      categoryName: 'Fashion',
-      levels: {
-        21: {
-          categoryLevel1: 'Men',
-          level2s: {
-            211: {
-              categoryLevel2: 'Clothing',
-              level3s: [
-                { level3ID: 2111, categoryLevel3: 'T-Shirts' },
-                { level3ID: 2112, categoryLevel3: 'Shirts' },
-              ],
-            },
-          },
-        },
-      },
-    },
+    0: { categoryName: 'All Categories' },
+    1: { categoryName: "Women's Ethnic Wear" },
+    2: { categoryName: "Men's Apparel" },
+    3: { categoryName: 'Kids Apparel' },
+    4: { categoryName: 'Jewelry & Accessories' },
+    5: { categoryName: 'Beauty & Personal Care' },
+    6: { categoryName: 'Electronics & Accessories' },
+    7: { categoryName: 'Home & Kitchen' },
+    8: { categoryName: 'Home Decor' },
+    9: { categoryName: 'Footwear' },
   }
 
   const categoriesEntries = useMemo(() => Object.entries(sampleMenuData), [])
 
-  const renderCategory = ({ item }) => {
-    const [categoryID, cat] = item
-    return <CategoryItem categoryID={categoryID} cat={cat} />
-  }
-
   return (
-    <FlatList
-      data={categoriesEntries}
-      keyExtractor={(item) => String(item[0])}
-      renderItem={renderCategory}
-      scrollEnabled={false} // no nested scrolling
-      contentContainerStyle={styles.categoriesContainer}
-    />
+    <View style={styles.container}>
+      <FlatList
+        data={categoriesEntries}
+        keyExtractor={(item) => item[0]}
+        renderItem={({ item }) => {
+          const [, cat] = item
+          return <CategoryItem cat={cat} />
+        }}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.categoriesContainer}
+      />
+    </View>
   )
 }
 
@@ -142,60 +90,28 @@ export default CategoryMenu
 
 // ✅ Styles
 const styles = StyleSheet.create({
+  container: {
+    paddingVertical: 10,
+  },
   categoriesContainer: {
-    paddingBottom: 7
+    paddingHorizontal: 10,
   },
-  categoryBlock: {
-    marginBottom: 10,
-    borderBottomWidth: 1,
-    borderColor: '#eee',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  categoryButton: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  categoryItem: {
+    width: 90,
     alignItems: 'center',
-    paddingVertical: 12,
+    marginRight: 12,
+  },
+  icon: {
+    width: 75,
+    height: 100,
+    borderRadius: 35,
+    marginBottom: 6,
+    backgroundColor: '#f3f4f6',
   },
   categoryText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#111827',
-  },
-  arrow: {
-    fontSize: 16,
-    color: '#6b7280',
-  },
-  dropdown: {
-    paddingLeft: 8,
-    paddingBottom: 8,
-  },
-  level1Block: {
-    marginTop: 8,
-  },
-  level1Text: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#222',
-    marginBottom: 4,
-  },
-  level2Block: {
-    paddingLeft: 10,
-    marginBottom: 6,
-  },
-  level2Text: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#444',
-    marginBottom: 4,
-  },
-  level3Button: {
-    paddingLeft: 10,
-    paddingVertical: 6,
-  },
-  level3Text: {
     fontSize: 13,
-    color: '#666',
+    fontWeight: '500',
+    color: '#111827',
+    textAlign: 'center',
   },
 })

@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const baseUrl = "https://localhost:7120/api/";
+const baseUrl = "https://api.tikoshishop.com/api/";
 
 export const getHeaders = () => {
   const accessToken = localStorage.getItem("accessToken");

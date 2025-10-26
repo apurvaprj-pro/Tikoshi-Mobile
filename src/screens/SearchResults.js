@@ -1,4 +1,3 @@
-// src/screens/SearchResults.js
 import React, { useMemo, useState } from 'react';
 import {
   View,
@@ -84,9 +83,10 @@ const SearchResults = () => {
   const renderItem = ({ item }) => (
     <TouchableOpacity
       style={styles.card}
-      onPress={() => navigation.navigate('OrderDetails', { product: item })}
+      onPress={() => navigation.navigate('ProductDetails', { product: item })}
     >
-      <Image source={{ uri: item.image }} style={styles.image} />
+      {/* Use first image from array */}
+      <Image source={{ uri: item.images[0] }} style={styles.image} />
       <View style={styles.info}>
         <Text style={styles.name} numberOfLines={2}>{item.name}</Text>
         <Text style={styles.price}>₹{item.price}</Text>
@@ -216,7 +216,12 @@ const styles = StyleSheet.create({
     shadowRadius: 3,
     shadowOffset: { width: 0, height: 2 },
   },
-  image: { width: '100%', height: 150, resizeMode: 'cover' },
+  image: {
+    width: '100%',
+    height: 150,
+    resizeMode: 'contain', // ✅ keep aspect ratio, no crop
+    backgroundColor: '#f9f9f9' // optional, nice padding background
+  },
   info: { padding: 10 },
   name: { fontSize: 15, fontWeight: '500', color: '#222', marginBottom: 6 },
   price: { fontSize: 14, fontWeight: '700', color: '#E47911' },

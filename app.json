@@ -24,13 +24,13 @@
       "package": "com.apurva_dev.pro.trusttechtikoshi",
       "versionCode": 1
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    },
     "extra": {
       "eas": {
         "projectId": "2c3ab012-1e26-4182-82c4-73c446726720"
       }
-    }
+    },
+    "plugins": [
+      "expo-font"
+    ]
   }
 }

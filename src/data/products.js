@@ -6,9 +6,9 @@ export const products = [
     "category": "Electronics",
     "brand": "TechCorp",
     "price": 699.99,
-    "rating": 4.5,
-    "inStock": true,
-    "images": ["https://placehold.in/200x200?text=Smartphone+X1-1","https://placehold.in/200x200?text=Smartphone+X1-2"]
+    "rating": 4.5, 
+    "inStock": false,
+    "images": ["https://placehold.in/800x800?text=Smartphone+X1-1","https://placehold.in/800x800?text=Smartphone+X1-2"]
   },
   {
     "id": 2,
@@ -19,7 +19,7 @@ export const products = [
     "price": 1299.99,
     "rating": 4.2,
     "inStock": true,
-    "images": ["https://placehold.in/200x200?text=Laptop+Pro+15-1","https://placehold.in/200x200?text=Laptop+Pro+15-2"]
+    "images": ["https://placehold.in/800x800?text=Laptop+Pro+15-1","https://placehold.in/800x800?text=Laptop+Pro+15-2"]
   },
   {
     "id": 3,
@@ -29,8 +29,8 @@ export const products = [
     "brand": "SoundMax",
     "price": 199.99,
     "rating": 4.6,
-    "inStock": true,
-    "images": ["https://placehold.in/200x200?text=Wireless+Headphones-1","https://placehold.in/200x200?text=Wireless+Headphones-2"]
+    "inStock": false,
+    "images": ["https://placehold.in/800x800?text=Wireless+Headphones-1","https://placehold.in/800x800?text=Wireless+Headphones-2"]
   },
   {
     "id": 4,
@@ -41,7 +41,7 @@ export const products = [
     "price": 249.99,
     "rating": 4.0,
     "inStock": true,
-    "images": ["https://placehold.in/200x200?text=Smartwatch+3-1","https://placehold.in/200x200?text=Smartwatch+3-2"]
+    "images": ["https://placehold.in/800x800?text=Smartwatch+3-1","https://placehold.in/800x800?text=Smartwatch+3-2"]
   },
   {
     "id": 5,
@@ -52,7 +52,7 @@ export const products = [
     "price": 89.99,
     "rating": 4.3,
     "inStock": true,
-    "images": ["https://placehold.in/200x200?text=Bluetooth+Speaker-1","https://placehold.in/200x200?text=Bluetooth+Speaker-2"]
+    "images": ["https://placehold.in/800x800?text=Bluetooth+Speaker-1","https://placehold.in/800x800?text=Bluetooth+Speaker-2"]
   },
   {
     "id": 6,
@@ -63,7 +63,7 @@ export const products = [
     "price": 59.99,
     "rating": 4.1,
     "inStock": true,
-    "images": ["https://placehold.in/200x200?text=Gaming+Mouse-1","https://placehold.in/200x200?text=Gaming+Mouse-2"]
+    "images": ["https://placehold.in/800x800?text=Gaming+Mouse-1","https://placehold.in/800x800?text=Gaming+Mouse-2"]
   },
   {
     "id": 7,
@@ -74,7 +74,7 @@ export const products = [
     "price": 399.99,
     "rating": 4.4,
     "inStock": true,
-    "images": ["https://placehold.in/200x200?text=4K+Monitor-1","https://placehold.in/200x200?text=4K+Monitor-2"]
+    "images": ["https://placehold.in/800x800?text=4K+Monitor-1","https://placehold.in/800x800?text=4K+Monitor-2"]
   },
   {
     "id": 8,
@@ -85,7 +85,7 @@ export const products = [
     "price": 29.99,
     "rating": 4.0,
     "inStock": true,
-    "images": ["https://placehold.in/200x200?text=Portable+Charger-1","https://placehold.in/200x200?text=Portable+Charger-2"]
+    "images": ["https://placehold.in/800x800?text=Portable+Charger-1","https://placehold.in/800x800?text=Portable+Charger-2"]
   },
   {
     "id": 9,
@@ -96,7 +96,7 @@ export const products = [
     "price": 499.99,
     "rating": 4.5,
     "inStock": true,
-    "images": ["https://placehold.in/200x200?text=VR+Headset-1","https://placehold.in/200x200?text=VR+Headset-2"]
+    "images": ["https://placehold.in/800x800?text=VR+Headset-1","https://placehold.in/800x800?text=VR+Headset-2"]
   },
   {
     "id": 10,
@@ -107,6 +107,6 @@ export const products = [
     "price": 899.99,
     "rating": 4.6,
     "inStock": true,
-    "images": ["https://placehold.in/200x200?text=Drone+X200-1","https://placehold.in/200x200?text=Drone+X200-2"]
+    "images": ["https://placehold.in/800x800?text=Drone+X200-1","https://placehold.in/800x800?text=Drone+X200-2"]
   }
 ];
