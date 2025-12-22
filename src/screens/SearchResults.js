@@ -7,8 +7,8 @@ import {
   TouchableOpacity,
   Image,
 } from 'react-native';
-import { useRoute, useNavigation } from '@react-navigation/native';
-import Icon from 'react-native-vector-icons/Ionicons';
+import { useRoute, useNavigation } from '@react-navigation/native';   
+import { MaterialIcons } from '@expo/vector-icons';
 import { products } from '../data/products';
 
 // Simple Levenshtein distance
@@ -135,10 +135,10 @@ const SearchResults = () => {
 
       {/* Results */}
       {results.length === 0 ? (
-        <View style={styles.emptyState}>
-          <Icon name="search-outline" size={48} color="#ccc" />
-          <Text style={styles.emptyText}>No products found</Text>
-        </View>
+       <View style={styles.emptyState}>
+        <MaterialIcons name="search" size={24} color="black" />
+        <Text style={styles.emptyText}>No products found</Text>
+      </View>
       ) : (
         <FlatList
           data={results}

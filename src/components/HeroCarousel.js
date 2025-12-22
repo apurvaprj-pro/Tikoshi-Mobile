@@ -1,49 +1,126 @@
-import React, { useState, useEffect } from 'react';
-import { View, Image, StyleSheet, Dimensions, ActivityIndicator, Text } from 'react-native';
+// HeroCarousel.js
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import {
+  View,
+  Image,
+  StyleSheet,
+  Dimensions,
+  ActivityIndicator,
+  Text,
+  Platform,
+} from 'react-native';
 import Swiper from 'react-native-swiper';
-import { getApi } from '../baseAPIService';
+// Assuming getApi is correctly imported from your baseAPIService
+import { getApi } from '../baseAPIService'; 
 
-const BANNER_ASPECT_RATIO = 1360 / 400; // ≈ 3.4
+// Recommended fallback ratio (e.g., 16:9 widescreen or your current value)
+const FALLBACK_ASPECT_RATIO = 1360 / 400; 
 
 const HeroCarousel = () => {
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [screenWidth, setScreenWidth] = useState(Dimensions.get('window').width);
+  // Use a state structure that holds { index: ratio }
+  const [imageRatios, setImageRatios] = useState({}); 
+  const [activeIndex, setActiveIndex] = useState(0);
 
+  // Use a ref to manage the mounted state for cleanup/avoiding memory leaks
+  const mountedRef = useRef(true);
+
+  // 1. Dimension Listener Effect (Handles screen rotation/resizing)
   useEffect(() => {
-    const handler = ({ window }) => setScreenWidth(window.width);
-    const sub = Dimensions.addEventListener?.('change', handler);
-    if (!sub) Dimensions.addEventListener('change', handler); // RN < 0.65 fallback
+    // This is the preferred modern way to add dimension listeners
+    const subscription = Dimensions.addEventListener('change', ({ window }) => {
+      setScreenWidth(window.width);
+    });
+
+    // Cleanup function
+    return () => {
+      subscription.remove();
+    };
+  }, []);
+
+  // 2. Data Fetching and Image Ratio Calculation Effect
+  useEffect(() => {
+    mountedRef.current = true; // Set mounted state
 
     const fetchBanners = async () => {
+      setLoading(true);
       try {
         const res = await getApi('Banner/GetAllBanners');
-        console.log('BANNER API RESPONSE:', res.data);
+        const data = res?.data?.data;
+        
+        if (Array.isArray(data) && mountedRef.current) {
+          setBanners(data);
+          
+          // Use Promise.all to handle all getSize calls concurrently
+          const ratioPromises = data.map((b, idx) => {
+            return new Promise(resolve => {
+              const uri = b.imageURL;
+              if (!uri) return resolve({ index: idx, ratio: FALLBACK_ASPECT_RATIO });
 
-        // ✅ Correct: response.data.data holds the actual banner array
-        if (Array.isArray(res.data.data)) {
-          setBanners(res.data.data);
-        } else {
-          console.warn('Unexpected banner response structure:', res.data);
+              Image.getSize(
+                uri,
+                (width, height) => {
+                  const ratio = (width > 0 && height > 0) ? width / height : FALLBACK_ASPECT_RATIO;
+                  resolve({ index: idx, ratio });
+                },
+                // Failure in getSize will result in the logged warnings you saw
+                err => {
+                  resolve({ index: idx, ratio: FALLBACK_ASPECT_RATIO });
+                }
+              );
+            });
+          });
+
+          const results = await Promise.all(ratioPromises);
+          
+          if (mountedRef.current) {
+            const ratios = results.reduce((acc, { index, ratio }) => {
+              acc[index] = ratio;
+              return acc;
+            }, {});
+            setImageRatios(ratios);
+          }
+
+        } else if (mountedRef.current) {
           setBanners([]);
+          console.warn('Unexpected banner response structure or no data.');
         }
+
       } catch (error) {
-        console.error('Failed to load banners:', error.message);
-        setBanners([]);
+        console.error('Failed to load banners:', error);
+        if (mountedRef.current) setBanners([]);
       } finally {
-        setLoading(false);
+        if (mountedRef.current) setLoading(false);
       }
     };
 
     fetchBanners();
 
+    // Cleanup for mountedRef
     return () => {
-      if (sub && typeof sub.remove === 'function') sub.remove();
-      else Dimensions.removeEventListener?.('change', handler);
+      mountedRef.current = false;
     };
-  }, []);
+  }, []); // Empty dependency array: runs only on mount
 
-  const bannerHeight = screenWidth / BANNER_ASPECT_RATIO;
+  // 3. Memoized Height Calculation Functions
+  const computeHeightForIndex = (idx) => {
+    // Fallback order: Specific ratio -> First ratio -> Default fallback
+    const ratio = imageRatios[idx] ?? imageRatios[0] ?? FALLBACK_ASPECT_RATIO;
+    return screenWidth / ratio;
+  };
+
+  const bannerHeight = useMemo(() => {
+    if (!banners.length) {
+      return screenWidth / FALLBACK_ASPECT_RATIO;
+    }
+    // Calculate height based on the currently active slide's ratio
+    return computeHeightForIndex(activeIndex);
+  }, [banners, activeIndex, imageRatios, screenWidth]);
+
+
+  // --- Render Logic ---
 
   if (loading) {
     return (
@@ -70,17 +147,35 @@ const HeroCarousel = () => {
         loop
         dotStyle={styles.dot}
         activeDotStyle={styles.activeDot}
+        paginationStyle={{ bottom: 3 }}
+        // Update active index to recalculate overall container height
+        onIndexChanged={index => setActiveIndex(index)}
+        // Ensures proper view management on Android
+        removeClippedSubviews={Platform.OS === 'android'} 
       >
-        {banners.map((banner, idx) => (
-          <View key={idx} style={{ width: screenWidth, height: bannerHeight }}>
-            <Image
-              source={{ uri: banner.imageURL }}
-              style={{ width: screenWidth, height: bannerHeight }}
-              resizeMode="cover"
-              onError={() => console.warn('Image failed to load:', banner.imageURL)}
-            />
-          </View>
-        ))}
+        {banners.map((banner, idx) => {
+          const slideHeight = computeHeightForIndex(idx);
+          
+          return (
+            <View 
+              key={idx} 
+              // Set the slide container dimensions based on the calculated ratio
+              style={{ width: screenWidth, height: slideHeight }}
+            >
+              <Image
+                source={{ uri: banner.imageURL }}
+                style={{ width: screenWidth, height: slideHeight }}
+                resizeMode="cover"
+                // The onError prop here catches the load failure in the UI, 
+                // which often happens concurrently with the getSize failure.
+                onError={e => {
+                  console.error('Final Image Load Error:', banner.imageURL, e.nativeEvent.error);
+                  // Optionally render a simple placeholder here if needed
+                }}
+              />
+            </View>
+          );
+        })}
       </Swiper>
     </View>
   );
@@ -88,6 +183,7 @@ const HeroCarousel = () => {
 
 export default HeroCarousel;
 
+// ... (Your StyleSheet remains the same)
 const styles = StyleSheet.create({
   container: {
     backgroundColor: '#fff',

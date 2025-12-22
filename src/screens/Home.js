@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from 'react';
 import {
-  ScrollView,
   StyleSheet,
   TextInput,
   View,
@@ -13,11 +12,9 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native'; 
 import { products } from '../data/products';
 import HeroCarousel from '../components/HeroCarousel';
-import FeaturedProducts from '../components/FeaturedProducts';
-import TopDeals from '../components/TopDeals';
-import CategoryMenu from '../components/CategoryMenu';
+import OurCategories from '../components/OurCategories';
+import Recommended from '../components/Recommended';
 
-// Highlight matched text
 const highlightText = (text, query) => {
   if (!query) return text;
   const regex = new RegExp(`(${query.split(' ').join('|')})`, 'gi');
@@ -31,26 +28,19 @@ const highlightText = (text, query) => {
   );
 };
 
-// Simple Levenshtein distance
 const levenshtein = (a = '', b = '') => {
   const matrix = Array(a.length + 1).fill(null).map(() => Array(b.length + 1).fill(null));
   for (let i = 0; i <= a.length; i++) matrix[i][0] = i;
   for (let j = 0; j <= b.length; j++) matrix[0][j] = j;
-
   for (let i = 1; i <= a.length; i++) {
     for (let j = 1; j <= b.length; j++) {
       const cost = a[i - 1].toLowerCase() === b[j - 1].toLowerCase() ? 0 : 1;
-      matrix[i][j] = Math.min(
-        matrix[i - 1][j] + 1,
-        matrix[i][j - 1] + 1,
-        matrix[i - 1][j - 1] + cost
-      );
+      matrix[i][j] = Math.min(matrix[i - 1][j] + 1, matrix[i][j - 1] + 1, matrix[i - 1][j - 1] + cost);
     }
   }
   return matrix[a.length][b.length];
 };
 
-// Compute fuzzy relevance score
 const getFuzzyScore = (text, query) => {
   if (!text) return 0;
   const words = query.toLowerCase().split(/\s+/);
@@ -58,12 +48,9 @@ const getFuzzyScore = (text, query) => {
   words.forEach(word => {
     const textWords = text.toLowerCase().split(/\s+/);
     textWords.forEach(tWord => {
-      if (tWord.startsWith(word)) score += 3; // prefix match
-      else if (tWord.includes(word)) score += 2; // contains match
-      else {
-        const dist = levenshtein(word, tWord);
-        if (dist <= 2) score += 1; // minor typo allowance
-      }
+      if (tWord.startsWith(word)) score += 3;
+      else if (tWord.includes(word)) score += 2;
+      else if (levenshtein(word, tWord) <= 2) score += 1;
     });
   });
   return score;
@@ -72,20 +59,17 @@ const getFuzzyScore = (text, query) => {
 const HomeScreenContent = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation(); 
+  const navigation = useNavigation();
 
   const filteredSuggestions = useMemo(() => {
     if (!searchQuery) return [];
     return products
-      .map(product => {
-        const nameScore = getFuzzyScore(product.name, searchQuery);
-        const descScore = getFuzzyScore(product.description, searchQuery);
-        const brandScore = getFuzzyScore(product.brand, searchQuery);
-        const categoryScore = getFuzzyScore(product.category, searchQuery);
-
-        const totalScore = nameScore * 3 + brandScore * 2 + descScore + categoryScore;
-        return { ...product, relevance: totalScore };
-      })
+      .map(product => ({
+        ...product,
+        relevance: getFuzzyScore(product.name, searchQuery) * 3 + 
+                   getFuzzyScore(product.brand, searchQuery) * 2 + 
+                   getFuzzyScore(product.description, searchQuery)
+      }))
       .filter(p => p.relevance > 0)
       .sort((a, b) => b.relevance - a.relevance)
       .slice(0, 5);
@@ -98,6 +82,7 @@ const HomeScreenContent = () => {
 
   return (
     <View style={styles.container}>
+      {/* Fixed Search Area */}
       <View style={[styles.searchContainer, { paddingTop: insets.top + 8 }]}>
         <View style={styles.searchBox}>
           <TextInput
@@ -110,7 +95,7 @@ const HomeScreenContent = () => {
             onSubmitEditing={() => handleSearch(searchQuery)}
           />
           <TouchableOpacity onPress={() => handleSearch(searchQuery)} style={styles.searchButton}>
-            <Icon name="search" size={20} color="#fff" />
+            <Icon name="search-outline" size={20} color="#fff" />
           </TouchableOpacity>
         </View>
 
@@ -127,11 +112,6 @@ const HomeScreenContent = () => {
                   <Text style={styles.suggestionText}>
                     {highlightText(item.name, searchQuery)}
                   </Text>
-                  {item.description && (
-                    <Text style={styles.keywordText}>
-                      {highlightText(item.description, searchQuery)}
-                    </Text>
-                  )}
                 </TouchableOpacity>
               )}
             />
@@ -139,12 +119,17 @@ const HomeScreenContent = () => {
         )}
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <CategoryMenu />
-        <HeroCarousel />
-        <FeaturedProducts />
-        <TopDeals />
-      </ScrollView>
+      {/* FIX: No ScrollView here. 
+          We pass the components into Recommended as a prop named "HeaderContent".
+      */}
+      <Recommended 
+        HeaderContent={
+          <View>
+            <HeroCarousel />
+            <OurCategories />
+          </View>
+        } 
+      />
     </View>
   );
 };
@@ -159,49 +144,39 @@ export default HomeScreen;
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#fff' },
-  searchContainer: { paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#f5f5f5' },
+  searchContainer: { paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#f5f5f5', zIndex: 10 },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#fff',
     borderRadius: 14,
-    height: 42,   // fixed height
-    overflow: 'hidden',
+    height: 42,
     elevation: 3,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 4,
   },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    paddingLeft: 15,
-    color: '#000',
-    paddingHorizontal: 10,
-    height: '100%',   // makes input stretch fully
-  },
+  searchInput: { flex: 1, fontSize: 14, paddingLeft: 15, color: '#000', height: '100%' },
   searchButton: {
     backgroundColor: '#007AFF',
-    paddingHorizontal: 12,
+    paddingHorizontal: 15,
     justifyContent: 'center',
     alignItems: 'center',
-    height: '100%',   // matches parent height
+    height: '100%',
     borderTopRightRadius: 14,
     borderBottomRightRadius: 14,
   },
-  scrollContent: { paddingBottom: 32 },
   suggestionsContainer: {
     backgroundColor: '#fff',
     borderRadius: 10,
     marginTop: 4,
-    paddingVertical: 4,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
+    elevation: 5,
+    position: 'absolute',
+    top: '100%',
+    left: 16,
+    right: 16,
   },
-  suggestionItem: { paddingVertical: 8, paddingHorizontal: 12 },
-  suggestionText: { fontSize: 14, color: '#333', fontWeight: '500' },
-  keywordText: { fontSize: 12, color: '#888', marginTop: 2 },
+  suggestionItem: { paddingVertical: 12, paddingHorizontal: 12, borderBottomWidth: 0.5, borderBottomColor: '#eee' },
+  suggestionText: { fontSize: 14, color: '#333' },
 });

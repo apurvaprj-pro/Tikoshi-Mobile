@@ -1,70 +1,65 @@
 import axios from "axios";
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const baseUrl = "https://api.tikoshishop.com/api/";
 
-export const getHeaders = () => {
-  const accessToken = localStorage.getItem("accessToken");
+// Helper to get the token from AsyncStorage
+const getHeaders = async (isFormData = false) => {
   let headers = {
-    Authorization: `Bearer ${accessToken}`,
-    "Access-Control-Allow-Origin": "*"
+    "Access-Control-Allow-Origin": "*",
+    "Content-Type": isFormData ? "multipart/form-data" : "application/json",
   };
-  return headers; 
-}
 
-export const getApi = async urlPath => {
-  let apiURL = `${baseUrl}${urlPath}`;
-  const response = await axios.get(apiURL, {
-   // headers: getHeaders()
-  });
-  return response;
-}
+  try {
+    const jsonValue = await AsyncStorage.getItem('userData');
+    if (jsonValue != null) {
+      const userData = JSON.parse(jsonValue);
+      // If your API uses a specific token field, use it here. 
+      // Otherwise, we use the passwordHash or skip if not needed for Registration.
+      if (userData.token) {
+        headers["Authorization"] = `Bearer ${userData.token}`;
+      }
+    }
+  } catch (e) {
+    console.error("Error fetching token from storage", e);
+  }
+  
+  return headers;
+};
 
-export const putApi = async (urlPath, data) => {
+export const getApi = async (urlPath) => {
+  const headers = await getHeaders();
   let apiURL = `${baseUrl}${urlPath}`;
-  const response = await axios.put(apiURL, data, {
-    headers: getHeaders()
-  });
-  return response;
-}
-
-export const patchApi = async (urlPath, data) => {
-  let apiURL = `${baseUrl}${urlPath}`;
-  const response = await axios.patch(apiURL, data, {
-    headers: getHeaders()
-  });
-  return response;
-}
-
-export const delApi = async urlPath => {
-  let apiURL = `${baseUrl}${urlPath}`;
-  const response = await axios.delete(apiURL, {
-    headers: getHeaders()
-  });
-  return response;
-}
+  return await axios.get(apiURL, { headers });
+};
 
 export const postApi = async (urlPath, data) => {
+  const headers = await getHeaders();
   let apiURL = `${baseUrl}${urlPath}`;
-  const response = axios.post(apiURL, data, {
-    headers: getHeaders()
-  });
-  return response;
-}
+  // For Registration/Login, headers might be empty, which is fine
+  return await axios.post(apiURL, data, { headers });
+};
 
-const getFormDataHeader = () => {
-  const accessToken = localStorage.getItem("accessToken");
-  let headers = {
-    Authorization: `Bearer ${accessToken}`,
-    "Access-Control-Allow-Origin": "*",
-    "Content-Type": "multipart/form-data"
-  };
-  return headers;
-}
+export const putApi = async (urlPath, data) => {
+  const headers = await getHeaders();
+  let apiURL = `${baseUrl}${urlPath}`;
+  return await axios.put(apiURL, data, { headers });
+};
+
+export const patchApi = async (urlPath, data) => {
+  const headers = await getHeaders();
+  let apiURL = `${baseUrl}${urlPath}`;
+  return await axios.patch(apiURL, data, { headers });
+};
+
+export const delApi = async (urlPath) => {
+  const headers = await getHeaders();
+  let apiURL = `${baseUrl}${urlPath}`;
+  return await axios.delete(apiURL, { headers });
+};
 
 export const postFormDataApi = async (urlPath, data) => {
+  const headers = await getHeaders(true);
   let apiURL = `${baseUrl}${urlPath}`;
-  const response = await axios.post(apiURL, data, {
-    headers: getFormDataHeader()
-  });
-  return response;
-}
+  return await axios.post(apiURL, data, { headers });
+};

@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "newArchEnabled": false,
+    "newArchEnabled": true,
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
@@ -22,7 +22,8 @@
       },
       "edgeToEdgeEnabled": true,
       "package": "com.apurva_dev.pro.trusttechtikoshi",
-      "versionCode": 1
+      "versionCode": 1,
+      "newArchEnabled": true
     },
     "extra": {
       "eas": {
@@ -31,6 +32,10 @@
     },
     "plugins": [
       "expo-font"
-    ]
+    ],
+    "runtimeVersion": "1.0.0",
+    "updates": {
+      "url": "https://u.expo.dev/2c3ab012-1e26-4182-82c4-73c446726720"
+    }
   }
 }

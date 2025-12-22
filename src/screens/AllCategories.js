@@ -1,4 +1,4 @@
-import React, { useRef, useCallback, useMemo, useState } from 'react';
+import React, { useRef, useCallback, useMemo, useState, useEffect } from 'react';
 import { 
   View, 
   Text, 
@@ -13,29 +13,17 @@ import {
   Animated
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getApi } from '../baseAPIService';
 
 // Constants
 const NAVIGATION_WIDTH = 90;
 const CATEGORY_IMAGE_SIZE = 35;
 const SCROLL_ANIMATION_DURATION = 300;
 
-// Mock data with proper image URLs and fallbacks
-const categories = [
-  { id: 1, name: 'Fashion', image: 'https://picsum.photos/200/200?random=1', fallbackColor: '#FF6B6B' },
-  { id: 2, name: 'Electronics', image: 'https://picsum.photos/200/200?random=2', fallbackColor: '#4ECDC4' },
-  { id: 3, name: 'Home', image: 'https://picsum.photos/200/200?random=3', fallbackColor: '#45B7D1' },
-  { id: 4, name: 'Beauty', image: 'https://picsum.photos/200/200?random=4', fallbackColor: '#96CEB4' },
-  { id: 5, name: 'Toys', image: 'https://picsum.photos/200/200?random=5', fallbackColor: '#FFEAA7' },
-  { id: 6, name: 'Sports', image: 'https://picsum.photos/200/200?random=6', fallbackColor: '#DDA0DD' },
-  { id: 7, name: 'Books', image: 'https://picsum.photos/200/200?random=7', fallbackColor: '#98D8C8' },
-  { id: 8, name: 'Grocery', image: 'https://picsum.photos/200/200?random=8', fallbackColor: '#F7DC6F' },
-  { id: 9, name: 'Jewelry', image: 'https://picsum.photos/200/200?random=9', fallbackColor: '#BB8FCE' },
-  { id: 10, name: 'Kids', image: 'https://picsum.photos/200/200?random=10', fallbackColor: '#85C1E9' },
-];
+const { height: screenHeight } = Dimensions.get('window');
 
-// Get screen dimensions for responsive design
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
-
+// Nav Item component
 const CategoryNavItem = React.memo(({ category, onPress, isActive }) => {
   const [imageError, setImageError] = useState(false);
   const [imageLoading, setImageLoading] = useState(true);
@@ -53,33 +41,15 @@ const CategoryNavItem = React.memo(({ category, onPress, isActive }) => {
 
   const handlePressIn = useCallback(() => {
     Animated.parallel([
-      Animated.spring(scaleValue, {
-        toValue: 0.95,
-        useNativeDriver: true,
-        tension: 300,
-        friction: 10,
-      }),
-      Animated.timing(opacityValue, {
-        toValue: 1,
-        duration: 150,
-        useNativeDriver: true,
-      }),
+      Animated.spring(scaleValue, { toValue: 0.95, useNativeDriver: true, tension: 300, friction: 10 }),
+      Animated.timing(opacityValue, { toValue: 1, duration: 150, useNativeDriver: true }),
     ]).start();
   }, [scaleValue, opacityValue]);
 
   const handlePressOut = useCallback(() => {
     Animated.parallel([
-      Animated.spring(scaleValue, {
-        toValue: 1,
-        useNativeDriver: true,
-        tension: 300,
-        friction: 10,
-      }),
-      Animated.timing(opacityValue, {
-        toValue: 0.8,
-        duration: 150,
-        useNativeDriver: true,
-      }),
+      Animated.spring(scaleValue, { toValue: 1, useNativeDriver: true, tension: 300, friction: 10 }),
+      Animated.timing(opacityValue, { toValue: 0.8, duration: 150, useNativeDriver: true }),
     ]).start();
   }, [scaleValue, opacityValue]);
 
@@ -88,12 +58,7 @@ const CategoryNavItem = React.memo(({ category, onPress, isActive }) => {
   }, [onPress, category.id]);
 
   return (
-    <Animated.View
-      style={[
-        { transform: [{ scale: scaleValue }] },
-        { opacity: opacityValue }
-      ]}
-    >
+    <Animated.View style={[{ transform: [{ scale: scaleValue }] }, { opacity: opacityValue }]}>
       <TouchableOpacity
         onPress={handlePress}
         onPressIn={handlePressIn}
@@ -136,36 +101,44 @@ const CategoryNavItem = React.memo(({ category, onPress, isActive }) => {
   );
 });
 
+// Category Section component
 const CategorySection = React.memo(({ category, onLayout }) => {
-  const subcategories = useMemo(() => 
-    Array.from({ length: 5 }, (_, i) => ({
-      id: `${category.id}-${i}`,
-      name: `${category.name} Subcategory ${i + 1}`
-    }))
-  , [category.id, category.name]);
+  // Flatten subcategory names for display. If you have real nested data, you can render deeper.
+  const subcategories = useMemo(() => {
+    const subs = [];
+
+    // level1
+    (category.level1 || []).forEach((l1) => {
+      subs.push({ id: `${category.id}-l1-${l1.id}`, name: l1.name });
+      // level2
+      (l1.level2 || []).forEach((l2) => {
+        subs.push({ id: `${category.id}-l2-${l2.id}`, name: l2.name });
+        // level3
+        (l2.level3 || []).forEach((l3) => {
+          subs.push({ id: `${category.id}-l3-${l3.id}`, name: l3.name });
+        });
+      });
+    });
+
+    return subs;
+  }, [category]);
 
   const handleLayout = useCallback((event) => {
     onLayout(category.id, event.nativeEvent.layout);
   }, [category.id, onLayout]);
 
   return (
-    <View
-      style={styles.categorySection}
-      onLayout={handleLayout}
-    >
+    <View style={styles.categorySection} onLayout={handleLayout}>
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{category.name}</Text>
-        <View style={[styles.sectionAccent, { backgroundColor: categories.find(c => c.id === category.id)?.fallbackColor }]} />
+        <View style={[styles.sectionAccent, { backgroundColor: category.fallbackColor }]} />
       </View>
       {subcategories.map((subcategory, index) => (
-        <TouchableOpacity 
-          key={subcategory.id}
+        <TouchableOpacity
+          key={subcategory.id}  // ✅ use deep unique id
           style={[
             styles.subCategoryItem,
-            { 
-              transform: [{ translateY: index * -0.5 }],
-              opacity: 1 - (index * 0.02),
-            }
+            { transform: [{ translateY: index * -0.5 }] }
           ]}
           accessibilityRole="button"
           accessibilityLabel={subcategory.name}
@@ -184,85 +157,175 @@ const CategorySection = React.memo(({ category, onLayout }) => {
 
 const AllCategories = () => {
   const scrollRef = useRef(null);
+  const insets = useSafeAreaInsets();
   const [categoryLayouts, setCategoryLayouts] = useState({});
   const [activeCategory, setActiveCategory] = useState(null);
 
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const controllerRef = useRef(null);
+
+  const fetchCategories = useCallback(async () => {
+    // Use AbortController to cancel request if needed
+    controllerRef.current = new AbortController();
+    setLoading(true);
+
+    try {
+      const response = await getApi('CategoryMenu/GetAllCategory', {
+        signal: controllerRef.current.signal,
+      });
+
+      const rows = response?.data?.data;
+      if (!Array.isArray(rows)) {
+        throw new Error('Invalid response format');
+      }
+
+      // Build hierarchy similar to web component's buildHierarchy
+      const map = new Map();
+      rows.forEach((r) => {
+        const catId = r.categoryID;
+        if (!map.has(catId)) {
+          map.set(catId, {
+            id: catId,
+            name: r.categoryName,
+            image: r.imageURL ?? r.image ?? '',
+            fallbackColor: '#007AFF',
+            level1: new Map(),
+          });
+        }
+        const cat = map.get(catId);
+
+        const l1Id = r.level1ID ?? r.level1Id;
+        if (l1Id != null) {
+          if (!cat.level1.has(l1Id)) {
+            cat.level1.set(l1Id, { id: l1Id, name: r.categoryLevel1, level2: new Map() });
+          }
+          const l1 = cat.level1.get(l1Id);
+
+          const l2Id = r.level2ID ?? r.level2Id;
+          if (l2Id != null) {
+            if (!l1.level2.has(l2Id)) {
+              l1.level2.set(l2Id, { id: l2Id, name: r.categoryLevel2, level3: new Map() });
+            }
+            const l2 = l1.level2.get(l2Id);
+
+            const l3Id = r.level3ID ?? r.level3Id;
+            if (l3Id != null) {
+              if (!l2.level3.has(l3Id)) {
+                l2.level3.set(l3Id, { id: l3Id, name: r.categoryLevel3 });
+              }
+            }
+          }
+        }
+      });
+
+      const built = Array.from(map.values()).map((cat) => ({
+        id: cat.id,
+        name: cat.name,
+        image: cat.image,
+        fallbackColor: cat.fallbackColor,
+        level1: Array.from(cat.level1.values()).map((l1) => ({
+          id: l1.id,
+          name: l1.name,
+          level2: Array.from(l1.level2.values()).map((l2) => ({
+            id: l2.id,
+            name: l2.name,
+            level3: Array.from(l2.level3.values()),
+          })),
+        })),
+      }));
+
+      setCategories(built);
+    } catch (err) {
+      if (err.name === 'AbortError') {
+        console.log('Request cancelled');
+      } else {
+        console.error('Error fetching categories', err);
+        Alert.alert('Error', 'Unable to load categories.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchCategories();
+    return () => {
+      controllerRef.current?.abort();
+    };
+  }, [fetchCategories]);
+
   const handleCategoryLayout = useCallback((categoryId, layout) => {
-    setCategoryLayouts(prev => ({
-      ...prev,
-      [categoryId]: layout.y
-    }));
+    setCategoryLayouts((prev) => ({ ...prev, [categoryId]: layout.y }));
   }, []);
 
   const handleScrollToCategory = useCallback((categoryId) => {
-    const yPosition = categoryLayouts[categoryId];
-    
-    if (yPosition !== undefined && scrollRef.current) {
-      try {
-        scrollRef.current.scrollTo({ 
-          x: 0, 
-          y: yPosition - 20,
-          animated: true 
-        });
-        setActiveCategory(categoryId);
-        
-        setTimeout(() => {
-          setActiveCategory(null);
-        }, SCROLL_ANIMATION_DURATION + 100);
-      } catch (error) {
-        console.warn('Scroll to category failed:', error);
-        Alert.alert('Navigation Error', 'Unable to scroll to category. Please try again.');
-      }
+    const y = categoryLayouts[categoryId];
+    if (y !== undefined && scrollRef.current) {
+      scrollRef.current.scrollTo({ x: 0, y: y - 20, animated: true });
+      setActiveCategory(categoryId);
+      setTimeout(() => setActiveCategory(null), SCROLL_ANIMATION_DURATION + 100);
     }
   }, [categoryLayouts]);
 
-  const renderNavigationItems = useMemo(() => 
-    categories.map((category) => (
+  const renderNav = useMemo(() =>
+    categories.map((cat) => (
       <CategoryNavItem
-        key={category.id}
-        category={category}
+        key={`nav-${cat.id}`}
+        category={cat}
         onPress={handleScrollToCategory}
-        isActive={activeCategory === category.id}
+        isActive={activeCategory === cat.id}
       />
-    ))
-  , [handleScrollToCategory, activeCategory]);
+    )),
+    [categories, activeCategory, handleScrollToCategory]
+  );
 
-  const renderCategorySection = useMemo(() =>
-    categories.map((category) => (
+  const renderSections = useMemo(() =>
+    categories.map((cat) => (
       <CategorySection
-        key={category.id}
-        category={category}
+        key={`section-${cat.id}`}
+        category={cat}
         onLayout={handleCategoryLayout}
       />
-    ))
-  , [handleCategoryLayout]);
+    )),
+    [categories, handleCategoryLayout]
+  );
 
-  return (
-    <SafeAreaView style={styles.safeArea}>
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+          <ActivityIndicator size="large" color="#007AFF" />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+    return (
+    <SafeAreaView style={[styles.safeArea, { paddingBottom: insets.bottom }]}>
       <View style={styles.container}>
-        {/* Navigation Sidebar */}
+        {/* Navigation */}
         <View style={styles.navBarContainer}>
-          <ScrollView 
+          <ScrollView
             style={styles.navBar}
-            contentContainerStyle={styles.navBarContent}
+            contentContainerStyle={[styles.navBarContent, { paddingBottom: insets.bottom }]}
             showsVerticalScrollIndicator={false}
             bounces={false}
           >
-            {renderNavigationItems}
+            {renderNav}
           </ScrollView>
         </View>
 
-        {/* Main Content */}
-        <ScrollView 
+        {/* Sections */}
+        <ScrollView
           ref={scrollRef}
           style={styles.content}
-          contentContainerStyle={styles.contentContainer}
+          contentContainerStyle={[styles.contentContainer, { paddingBottom: 20 + insets.bottom }]}
           showsVerticalScrollIndicator={Platform.OS === 'ios'}
           bounces={Platform.OS === 'ios'}
           scrollEventThrottle={16}
-          removeClippedSubviews={Platform.OS === 'android'}
         >
-          {renderCategorySection}
+          {renderSections}
         </ScrollView>
       </View>
     </SafeAreaView>
